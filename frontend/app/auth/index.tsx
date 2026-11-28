@@ -9,7 +9,7 @@ export default function AuthScreen() {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const { signIn, continueAsGuest } = useAuth();
+  const { signIn } = useAuth();
 
   const handleAuth = async () => {
     try {
@@ -25,9 +25,6 @@ export default function AuthScreen() {
     }
   };
 
-  const handleGuestLogin = async () => {
-    await continueAsGuest();
-  };
 
   return (
     <View style={styles.container}>
@@ -50,9 +47,6 @@ export default function AuthScreen() {
         <Text style={styles.buttonText}>{isLogin ? 'Login' : 'Sign Up'}</Text>
       </TouchableOpacity>
       
-      <TouchableOpacity style={styles.guestButton} onPress={handleGuestLogin}>
-        <Text style={[styles.buttonText, { color: '#007AFF' }]}>Continue as Guest</Text>
-      </TouchableOpacity>
 
       <TouchableOpacity onPress={() => setIsLogin(!isLogin)}>
         <Text style={styles.switchText}>
