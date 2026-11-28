@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useSegments, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { v4 as uuidv4 } from 'uuid';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
 
 const AuthContext = createContext<{
   signIn: (token: string, userId: string, username: string) => Promise<void>;
@@ -53,13 +53,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const token = await AsyncStorage.getItem('token');
       const guestId = await AsyncStorage.getItem('guestId');
+      const guestToken = await AsyncStorage.getItem('guestToken');
       const userId = await AsyncStorage.getItem('userId');
       const username = await AsyncStorage.getItem('username');
 
       if (token && userId && username) {
         setIsAuthenticated(true);
         setUserData({ userId, username });
-      } else if (guestId) {
+      } else if (guestId && guestToken) {
         setIsGuest(true);
         setUserData({ 
           userId: guestId, 
@@ -80,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.setItem('userId', userId);
       await AsyncStorage.setItem('username', username);
       // Clear guest data if exists
-      await AsyncStorage.multiRemove(['guestId', 'guestName']);
+      await AsyncStorage.multiRemove(['guestId', 'guestName', 'guestToken']);
       setIsAuthenticated(true);
       setIsGuest(false);
       setUserData({ userId, username });
@@ -91,12 +92,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const continueAsGuest = async () => {
     try {
-      const guestId = uuidv4();
-      const guestName = `Guest-${guestId.slice(0, 4)}`;
-      await AsyncStorage.setItem('guestId', guestId);
-      await AsyncStorage.setItem('guestName', guestName);
+      const response = await fetch(`${API_URL}/api/guest-session`, { method: 'POST' });
+      if (!response.ok) throw new Error('Unable to create guest session');
+      const { token, userId, username } = await response.json();
+      await AsyncStorage.multiSet([
+        ['guestId', userId], ['guestName', username], ['guestToken', token]
+      ]);
       setIsGuest(true);
-      setUserData({ userId: guestId, username: guestName });
+      setUserData({ userId, username });
     } catch (error) {
       console.error('Error continuing as guest:', error);
     }
@@ -104,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     try {
-      await AsyncStorage.multiRemove(['token', 'userId', 'username', 'guestId', 'guestName']);
+      await AsyncStorage.multiRemove(['token', 'userId', 'username', 'guestId', 'guestName', 'guestToken']);
       setIsAuthenticated(false);
       setIsGuest(false);
       setUserData(null);
