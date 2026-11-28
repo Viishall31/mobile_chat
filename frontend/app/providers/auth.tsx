@@ -102,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUserData({ userId, username });
     } catch (error) {
       console.error('Error continuing as guest:', error);
+      throw error;
     }
   };
 
