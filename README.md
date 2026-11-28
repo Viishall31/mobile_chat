@@ -29,7 +29,7 @@ JWT_SECRET=replace-with-a-long-random-secret
 PORT=3000
 ```
 
-Do **not** commit your real `.env` or reuse the example secret. The current server falls back to an insecure hard-coded JWT secret if `JWT_SECRET` is absent; this must be fixed before public deployment.
+Do **not** commit your real `.env` or reuse the example secret. The server refuses to start without a `JWT_SECRET` of at least 32 bytes. Configure `CORS_ORIGINS` as a comma-separated list of permitted browser origins in production.
 
 ### 3. Start the mobile frontend
 
@@ -52,7 +52,7 @@ The frontend actually uses **Expo SDK 52 and Expo Router**, not a plain React Na
 - Socket.IO message broadcasting.
 - MongoDB-backed user and message models.
 - Up to 50 prior messages requested on socket connection.
-- Guest socket mode for demonstrations (requires security review).
+- Guest mode is temporarily disabled because client-chosen guest identities were unsafe. Sign in to chat.
 
 ## Architecture
 
@@ -103,8 +103,8 @@ These commands come from current package files, but they have not been executed 
 
 ## Security and repository hygiene
 
-- **Do not deploy as-is.** The fallback JWT secret, permissive CORS, and guest socket trust model need remediation.
-- The repository currently tracks `node_modules/`, generated Expo files, and an empty `backend/.env`. Adding `.gitignore` does **not** remove already-tracked files; remove those from Git only after reviewing the diff.
+- **Do not deploy as-is.** JWT secret validation, origin restrictions, and authenticated sockets have been introduced. Further security review, end-to-end testing, dependency audit, and rate limiting are still needed.
+- The local empty `backend/.env` and identified tracked Expo metadata were removed in this branch. Large historically tracked dependency trees (including `node_modules/`) may still require separate Git tree cleanup and history review; `.gitignore` does not untrack existing files.
 - Do not put production credentials into the mobile application or commit them to Git.
 - The backend test script is a placeholder rather than a passing automated test suite.
 - Message persistence and guest identity behavior need end-to-end tests.
@@ -112,3 +112,11 @@ These commands come from current package files, but they have not been executed 
 ## Author
 
 [Vishal Singh](https://github.com/Viishall31) — educational full-stack / mobile messaging project.
+
+## Phase 2 security review notes
+
+- **Breaking change:** anonymous chat is disabled. Sign up or log in to send messages.
+- Configure `backend/.env` from `backend/.env.example`, with a strong independent secret. Previously issued tokens using the old development fallback will no longer be accepted.
+- HTTP authentication routes require valid username/password types; registration requires 3–32-character alphanumeric/underscore usernames and 8–128-character passwords.
+- Socket.IO ignores client-provided user IDs; JWT-verified user identity is used for persistence and broadcasts. Messages are limited to 2,000 characters.
+- Remaining work before public hosting: login/signup rate limiting, tests, verified mobile network API URL, dependency updates, and review of legacy Git history for secrets and generated dependencies.

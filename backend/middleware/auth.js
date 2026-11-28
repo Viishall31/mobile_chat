@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 const auth = (req, res, next) => {
   try {
@@ -9,7 +9,8 @@ const auth = (req, res, next) => {
       throw new Error();
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET);
+    if (!JWT_SECRET || Buffer.byteLength(JWT_SECRET, 'utf8') < 32) throw new Error('JWT configuration invalid');
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     req.user = decoded;
     next();
   } catch (error) {

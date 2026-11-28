@@ -18,21 +18,16 @@ const API_URL = 'http://localhost:3000';
 export default function ChatScreen() {
   const [messages, setMessages] = useState<IMessage[]>([]);
   const [socket, setSocket] = useState<Socket | null>(null);
-  const { userData, isAuthenticated, signOut } = useAuth();
+  const { userData, isAuthenticated } = useAuth();
 
   useEffect(() => {
-    if (!userData) return;
+    if (!userData || !isAuthenticated) return;
 
     const setupSocket = async () => {
       const token = await AsyncStorage.getItem('token');
       
       const newSocket = io(API_URL, {
-        auth: isAuthenticated ? { token } : undefined,
-        query: {
-          userId: userData.userId,
-          username: userData.username,
-          isGuest: !isAuthenticated
-        }
+        auth: { token }
       });
 
       newSocket.on('connect', () => {
@@ -97,14 +92,7 @@ export default function ChatScreen() {
 
   return (
     <View style={styles.container}>
-      {!isAuthenticated && (
-        <View style={styles.guestBanner}>
-          <Text style={styles.guestText}>You are chatting as a guest</Text>
-          <TouchableOpacity onPress={signOut}>
-            <Text style={styles.signInButton}>Sign In</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+
       <GiftedChat
         messages={messages}
         onSend={messages => onSend(messages)}
