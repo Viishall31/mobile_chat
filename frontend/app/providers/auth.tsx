@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useSegments, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { v4 as uuidv4 } from 'uuid';
 
 const AuthContext = createContext<{
   signIn: (token: string, userId: string, username: string) => Promise<void>;
@@ -52,19 +51,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const checkAuth = async () => {
     try {
       const token = await AsyncStorage.getItem('token');
-      const guestId = await AsyncStorage.getItem('guestId');
       const userId = await AsyncStorage.getItem('userId');
       const username = await AsyncStorage.getItem('username');
 
       if (token && userId && username) {
         setIsAuthenticated(true);
         setUserData({ userId, username });
-      } else if (guestId) {
-        setIsGuest(true);
-        setUserData({ 
-          userId: guestId, 
-          username: await AsyncStorage.getItem('guestName') || `Guest-${guestId.slice(0, 4)}` 
-        });
       }
     } catch (error) {
       setIsAuthenticated(false);
@@ -89,17 +81,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Guest impersonation has been disabled until server-issued guest sessions exist.
   const continueAsGuest = async () => {
-    try {
-      const guestId = uuidv4();
-      const guestName = `Guest-${guestId.slice(0, 4)}`;
-      await AsyncStorage.setItem('guestId', guestId);
-      await AsyncStorage.setItem('guestName', guestName);
-      setIsGuest(true);
-      setUserData({ userId: guestId, username: guestName });
-    } catch (error) {
-      console.error('Error continuing as guest:', error);
-    }
+    throw new Error('Guest mode is unavailable; please sign in.');
   };
 
   const signOut = async () => {
