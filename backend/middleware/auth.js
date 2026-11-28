@@ -1,19 +1,22 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
-
 const auth = (req, res, next) => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    return res.status(503).json({ error: 'Server authentication is not configured.' });
+  }
   try {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    if (!token) {
-      throw new Error();
+    const header = req.header('Authorization') || '';
+    const match = /^Bearer (\S+)$/.exec(header);
+    if (!match) return res.status(401).json({ error: 'Please authenticate' });
+    const decoded = jwt.verify(match[1], secret, { algorithms: ['HS256'] });
+    if (decoded.type !== 'user' || !decoded.userId) {
+      return res.status(401).json({ error: 'Please authenticate' });
     }
-
-    const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
     next();
-  } catch (error) {
-    res.status(401).json({ error: 'Please authenticate' });
+  } catch (_) {
+    return res.status(401).json({ error: 'Please authenticate' });
   }
 };
 

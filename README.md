@@ -21,15 +21,16 @@ The backend defaults to **port 3000** and uses `mongodb://localhost:27017/chat-a
 
 ### 2. Configure environment variables (backend)
 
-Create `backend/.env` for local development:
+Copy `backend/.env.example` to `backend/.env` for local development and fill in a new high-entropy secret (32+ characters):
 
 ```dotenv
 MONGODB_URI=mongodb://localhost:27017/chat-app
-JWT_SECRET=replace-with-a-long-random-secret
+JWT_SECRET=generate-a-unique-random-secret-at-least-32-characters
 PORT=3000
+CORS_ORIGIN=http://localhost:8081
 ```
 
-Do **not** commit your real `.env` or reuse the example secret. The current server falls back to an insecure hard-coded JWT secret if `JWT_SECRET` is absent; this must be fixed before public deployment.
+Do **not** commit your real `.env` or reuse the example secret. The server now **refuses to start** when `JWT_SECRET` is missing or too short; never deploy without HTTPS, secure origin configuration, rate limiting, and further review.
 
 ### 3. Start the mobile frontend
 
@@ -52,7 +53,7 @@ The frontend actually uses **Expo SDK 52 and Expo Router**, not a plain React Na
 - Socket.IO message broadcasting.
 - MongoDB-backed user and message models.
 - Up to 50 prior messages requested on socket connection.
-- Guest socket mode for demonstrations (requires security review).
+- Guest sessions issued by `POST /api/guest-session` with server-signed, short-lived tokens.
 
 ## Architecture
 
@@ -70,6 +71,7 @@ flowchart LR
 | --- | --- | --- |
 | POST | `/api/signup` | Create an account |
 | POST | `/api/login` | Authenticate user |
+| POST | `/api/guest-session` | Issue short-lived signed guest credentials |
 | Socket.IO | `previousMessages` | Load previous chat history |
 | Socket.IO | `message` | Send or receive a chat message |
 
@@ -89,6 +91,8 @@ mobile_chat/
     └── package.json
 ```
 
+The mobile client uses `EXPO_PUBLIC_API_URL` (default `http://localhost:3000`) for its API and Socket.IO server. Set this to the development machine's reachable URL when using a device. Guest mode requires a successful API request before connecting the socket.
+
 ## Development commands
 
 | Directory | Command | Purpose |
@@ -103,8 +107,8 @@ These commands come from current package files, but they have not been executed 
 
 ## Security and repository hygiene
 
-- **Do not deploy as-is.** The fallback JWT secret, permissive CORS, and guest socket trust model need remediation.
-- The repository currently tracks `node_modules/`, generated Expo files, and an empty `backend/.env`. Adding `.gitignore` does **not** remove already-tracked files; remove those from Git only after reviewing the diff.
+- **Do not deploy as-is.** The token fallback and client-controlled guest identity are removed in the proposed security change, but deployment still needs TLS, rate limiting, production CORS configuration, and integration tests.
+- The repository has historically tracked `node_modules/`, generated Expo files, and an empty `backend/.env`. Adding `.gitignore` does **not** remove already-tracked files; remove those from Git only after reviewing the diff.
 - Do not put production credentials into the mobile application or commit them to Git.
 - The backend test script is a placeholder rather than a passing automated test suite.
 - Message persistence and guest identity behavior need end-to-end tests.

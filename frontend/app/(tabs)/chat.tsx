@@ -13,7 +13,7 @@ interface ChatMessage {
   timestamp: string;
 }
 
-const API_URL = 'http://localhost:3000';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
 
 export default function ChatScreen() {
   const [messages, setMessages] = useState<IMessage[]>([]);
@@ -23,16 +23,14 @@ export default function ChatScreen() {
   useEffect(() => {
     if (!userData) return;
 
+    let activeSocket: Socket | null = null;
+    let cancelled = false;
     const setupSocket = async () => {
-      const token = await AsyncStorage.getItem('token');
+      const token = await AsyncStorage.getItem(isAuthenticated ? 'token' : 'guestToken');
       
+      if (!token || cancelled) return;
       const newSocket = io(API_URL, {
-        auth: isAuthenticated ? { token } : undefined,
-        query: {
-          userId: userData.userId,
-          username: userData.username,
-          isGuest: !isAuthenticated
-        }
+        auth: { token }
       });
 
       newSocket.on('connect', () => {
@@ -70,14 +68,16 @@ export default function ChatScreen() {
         console.error('Socket connection error:', error);
       });
 
+      activeSocket = newSocket;
       setSocket(newSocket);
-
-      return () => {
-        newSocket.disconnect();
-      };
     };
 
     setupSocket();
+    return () => {
+      cancelled = true;
+      activeSocket?.disconnect();
+      setSocket(null);
+    };
   }, [userData, isAuthenticated]);
 
   const onSend = useCallback((newMessages: IMessage[] = []) => {
