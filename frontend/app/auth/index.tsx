@@ -3,7 +3,7 @@ import { View, TextInput, TouchableOpacity, StyleSheet, Text, Alert } from 'reac
 import axios from 'axios';
 import { useAuth } from '../providers/auth';
 
-const API_URL = 'http://localhost:3000/api';
+const API_URL = `${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'}/api`;
 
 export default function AuthScreen() {
   const [isLogin, setIsLogin] = useState(true);
@@ -26,7 +26,11 @@ export default function AuthScreen() {
   };
 
   const handleGuestLogin = async () => {
-    await continueAsGuest();
+    try {
+      await continueAsGuest();
+    } catch (_) {
+      Alert.alert('Guest login unavailable', 'Please check the backend address and try again.');
+    }
   };
 
   return (
