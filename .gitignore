@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Expo / React Native generated files
+.expo/
+**/.expo/
+dist/
+web-build/
+android/.gradle/
+ios/Pods/
+
+# Build output and logs
+build/
+coverage/
+*.log
+npm-debug.log*
+yarn-debug.log*
+.DS_Store
+Thumbs.db
